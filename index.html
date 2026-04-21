@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>FairTeam - Pembuat Kelompok Acak</title>
+    
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS (CDN) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Konfigurasi Tailwind Kustom -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        indigo: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                        }
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.4s ease-out',
+                    },
+                    keyframes: {
+                        fadeIn: {
+                            '0%': { opacity: '0', transform: 'translateY(10px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Mencegah zoom otomatis di iOS saat tap input */
+        input, textarea {
+            font-size: 16px !important;
+        }
+        /* Custom scrollbar untuk textarea agar lebih estetik */
+        textarea::-webkit-scrollbar {
+            width: 8px;
+        }
+        textarea::-webkit-scrollbar-track {
+            background: #f1f5f9; 
+            border-radius: 8px;
+        }
+        textarea::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 8px;
+        }
+        textarea::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; 
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col selection:bg-indigo-200 selection:text-indigo-900">
+
+    <!-- Notifikasi Toast (Tersembunyi by default) -->
+    <div id="toast" class="fixed top-4 left-1/2 transform -translate-x-1/2 bg-slate-800 text-white px-4 py-2 rounded-full shadow-lg text-sm font-medium transition-all duration-300 opacity-0 pointer-events-none z-50 flex items-center gap-2">
+        <i data-lucide="check-circle-2" class="w-4 h-4 text-green-400"></i>
+        <span id="toastMsg">Notifikasi</span>
+    </div>
+
+    <!-- Kontainer Utama -->
+    <main class="w-full max-w-2xl mx-auto p-4 md:p-6 flex-grow flex flex-col">
+        
+        <!-- Header (Aplikasi & Identitas) -->
+        <header class="text-center pt-6 pb-8">
+            <h1 class="text-3xl font-bold text-indigo-600 flex items-center justify-center gap-2 tracking-tight">
+                <i data-lucide="users-2" class="w-8 h-8"></i> FairTeam
+            </h1>
+            <p class="text-slate-500 mt-2 text-sm font-medium bg-slate-200/50 inline-block px-3 py-1 rounded-full border border-slate-200 shadow-sm">
+                Digital Project oleh Alan ( MTs. Al-Bashriyah)
+            </p>
+        </header>
+
+        <!-- Kartu Form Input -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-5 md:p-7 mb-6 transition-all">
+            
+            <!-- Area Textarea & Counter -->
+            <div class="mb-5">
+                <div class="flex justify-between items-center mb-3">
+                    <label for="nameInput" class="font-semibold text-slate-700 text-sm md:text-base">Daftar Nama Siswa</label>
+                    <span id="counterBadge" class="bg-indigo-50 text-indigo-700 border border-indigo-100 text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5 transition-all">
+                        <i data-lucide="user" class="w-3.5 h-3.5"></i>
+                        <span id="counterText">0</span> Siswa
+                    </span>
+                </div>
+                <textarea id="nameInput" rows="6" 
+                    class="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all outline-none resize-y placeholder-slate-400" 
+                    placeholder="Contoh:&#10;Budi Hartono&#10;Siti Aminah&#10;Andi Firmansyah&#10;... (satu nama per baris)"></textarea>
+            </div>
+
+            <!-- Area Setting & Tombol -->
+            <div class="flex flex-col md:flex-row gap-4 items-end">
+                <div class="w-full md:w-1/3">
+                    <label for="groupCount" class="font-semibold text-slate-700 block mb-2 text-sm md:text-base">Bagi Menjadi</label>
+                    <div class="relative">
+                        <input type="number" id="groupCount" min="1" value="2" 
+                            class="w-full bg-slate-50 border border-slate-200 rounded-xl py-3.5 pl-4 pr-10 focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all outline-none font-semibold text-slate-800">
+                        <span class="absolute right-4 top-1/2 transform -translate-y-1/2 text-slate-400 text-sm font-medium">Grup</span>
+                    </div>
+                </div>
+
+                <div class="w-full md:w-2/3 flex flex-row gap-3">
+                    <button id="btnReset" class="w-16 md:w-auto md:px-6 bg-slate-100 hover:bg-slate-200 text-slate-600 font-semibold py-3.5 rounded-xl flex justify-center items-center transition-all active:scale-[0.97]">
+                        <i data-lucide="rotate-ccw" class="w-5 h-5"></i>
+                        <span class="hidden md:inline ml-2">Reset</span>
+                    </button>
+                    <button id="btnGenerate" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3.5 px-4 rounded-xl flex justify-center items-center gap-2 transition-all active:scale-[0.97] shadow-md shadow-indigo-600/20">
+                        <i data-lucide="dices" class="w-5 h-5"></i> Kocok Sekarang
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Area Hasil Pembagian -->
+        <div id="resultArea" class="hidden animate-fade-in mb-8">
+            <div class="flex justify-between items-center mb-4 px-1">
+                <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
+                    <i data-lucide="check-square" class="w-5 h-5 text-indigo-500"></i> Hasil Pembagian
+                </h2>
+                <button id="btnCopy" class="text-indigo-600 bg-indigo-50 hover:bg-indigo-100 border border-indigo-100 px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 transition-all active:scale-[0.97]">
+                    <i data-lucide="copy" class="w-4 h-4"></i> Salin <span class="hidden sm:inline">ke WA</span>
+                </button>
+            </div>
+            
+            <!-- Grid untuk Kelompok -->
+            <div id="groupContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <!-- Kartu Kelompok akan disisipkan via JavaScript di sini -->
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer Crucial -->
+    <footer class="mt-auto py-8 text-center border-t border-slate-200 bg-white/50">
+        <p class="text-slate-400 text-[13px] font-medium px-4">
+            FairTeam &ndash; Digital Project oleh Alan @ MTs Al Bashriyah
+        </p>
+    </footer>
+
+    <!-- Logic Aplikasi -->
+    <script>
+        // Inisialisasi Ikon Lucide
+        lucide.createIcons();
+
+        // Referensi Elemen DOM
+        const nameInput = document.getElementById('nameInput');
+        const counterText = document.getElementById('counterText');
+        const groupCount = document.getElementById('groupCount');
+        const btnGenerate = document.getElementById('btnGenerate');
+        const btnReset = document.getElementById('btnReset');
+        const btnCopy = document.getElementById('btnCopy');
+        const resultArea = document.getElementById('resultArea');
+        const groupContainer = document.getElementById('groupContainer');
+        const toast = document.getElementById('toast');
+        const toastMsg = document.getElementById('toastMsg');
+
+        const STORAGE_KEY = 'fairteam_names';
+        let generatedGroupsData = []; // Menyimpan data hasil kocokan untuk fitur copy
+
+        // Memuat data dari LocalStorage saat halaman pertama kali dibuka
+        window.addEventListener('DOMContentLoaded', () => {
+            const savedNames = localStorage.getItem(STORAGE_KEY);
+            if (savedNames) {
+                nameInput.value = savedNames;
+                updateCounter();
+            }
+        });
+
+        // Event: Update hitungan nama setiap kali pengguna mengetik
+        nameInput.addEventListener('input', () => {
+            updateCounter();
+            // Simpan secara otomatis ke LocalStorage
+            localStorage.setItem(STORAGE_KEY, nameInput.value);
+        });
+
+        // Fungsi Update Counter (Badge)
+        function updateCounter() {
+            const names = getNamesArray();
+            counterText.textContent = names.length;
+        }
+
+        // Fungsi membersihkan dan mengambil daftar nama dari textarea
+        function getNamesArray() {
+            return nameInput.value
+                .split('\n')
+                .map(name => name.trim())
+                .filter(name => name !== ''); // Buang baris kosong
+        }
+
+        // Fungsi Algoritma Fisher-Yates Shuffle (Paling adil)
+        function shuffleArray(array) {
+            const arr = [...array]; // Buat salinan agar tidak memodifikasi data asli langsung
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                // Tukar elemen
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        // Fungsi Utama: Mengocok dan membagi kelompok
+        btnGenerate.addEventListener('click', () => {
+            const names = getNamesArray();
+            const numGroups = parseInt(groupCount.value);
+
+            // Validasi Input
+            if (names.length === 0) {
+                showToast('Masukkan minimal 1 nama siswa!', false);
+                nameInput.focus();
+                return;
+            }
+            if (isNaN(numGroups) || numGroups < 1) {
+                showToast('Jumlah kelompok tidak valid!', false);
+                groupCount.focus();
+                return;
+            }
+            if (numGroups > names.length) {
+                showToast('Jumlah kelompok melebihi jumlah siswa!', false);
+                groupCount.value = names.length;
+                return;
+            }
+
+            // Jalankan pengacakan
+            const shuffledNames = shuffleArray(names);
+            
+            // Siapkan wadah (array) untuk setiap kelompok
+            const groups = Array.from({ length: numGroups }, () => []);
+
+            // Distribusikan nama ke kelompok secara bergiliran (Round Robin)
+            shuffledNames.forEach((name, index) => {
+                groups[index % numGroups].push(name);
+            });
+
+            generatedGroupsData = groups; // Simpan untuk disalin ke WA
+            renderGroups(groups);
+        });
+
+        // Fungsi Render/Tampilkan hasil ke layar
+        function renderGroups(groups) {
+            groupContainer.innerHTML = ''; // Bersihkan kontainer
+
+            groups.forEach((group, index) => {
+                const card = document.createElement('div');
+                card.className = 'bg-white rounded-xl border border-slate-100 shadow-sm overflow-hidden flex flex-col';
+                
+                // Header Kartu
+                const cardHeader = document.createElement('div');
+                cardHeader.className = 'bg-indigo-50/50 border-b border-indigo-100/50 px-4 py-3 flex justify-between items-center';
+                cardHeader.innerHTML = `
+                    <h3 class="font-bold text-indigo-900 text-sm">Kelompok ${index + 1}</h3>
+                    <span class="text-xs font-semibold text-indigo-500 bg-white px-2 py-1 rounded-md border border-indigo-100">${group.length} Orang</span>
+                `;
+
+                // Daftar Anggota Kartu
+                const list = document.createElement('ul');
+                list.className = 'p-4 flex flex-col gap-2.5';
+                
+                group.forEach(member => {
+                    const listItem = document.createElement('li');
+                    listItem.className = 'text-slate-700 text-sm font-medium flex items-center gap-2 before:content-[""] before:w-1.5 before:h-1.5 before:bg-indigo-300 before:rounded-full';
+                    listItem.textContent = member;
+                    list.appendChild(listItem);
+                });
+
+                card.appendChild(cardHeader);
+                card.appendChild(list);
+                groupContainer.appendChild(card);
+            });
+
+            // Tampilkan area hasil dengan animasi
+            resultArea.classList.remove('hidden');
+            // Scroll otomatis sedikit ke bawah agar hasil terlihat di layar HP
+            setTimeout(() => {
+                resultArea.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 100);
+        }
+
+        // Fungsi Salin ke WhatsApp (Clipboard)
+        btnCopy.addEventListener('click', () => {
+            if (generatedGroupsData.length === 0) return;
+
+            let textToCopy = "🎲 *HASIL PEMBAGIAN KELOMPOK* 🎲\n\n";
+
+            generatedGroupsData.forEach((group, index) => {
+                textToCopy += `*Kelompok ${index + 1}:*\n`;
+                group.forEach((member, mIndex) => {
+                    textToCopy += `${mIndex + 1}. ${member}\n`;
+                });
+                textToCopy += `\n`;
+            });
+
+            textToCopy += "_~ FairTeam by Alan @ MTs Al Bashriyah_";
+
+            // Salin teks ke clipboard
+            navigator.clipboard.writeText(textToCopy).then(() => {
+                showToast('Berhasil disalin! Siap tempel di WhatsApp.');
+            }).catch(err => {
+                // Fallback untuk browser lawas (meskipun di webview/iframe kadang terblokir)
+                try {
+                    const tempTextArea = document.createElement("textarea");
+                    tempTextArea.value = textToCopy;
+                    document.body.appendChild(tempTextArea);
+                    tempTextArea.select();
+                    document.execCommand("copy");
+                    document.body.removeChild(tempTextArea);
+                    showToast('Berhasil disalin! Siap tempel di WhatsApp.');
+                } catch (e) {
+                    showToast('Gagal menyalin. Silakan seleksi manual.', false);
+                }
+            });
+        });
+
+        // Fungsi Reset Form
+        btnReset.addEventListener('click', () => {
+            if(confirm('Yakin ingin menghapus semua nama?')) {
+                nameInput.value = '';
+                groupCount.value = 2;
+                updateCounter();
+                localStorage.removeItem(STORAGE_KEY);
+                resultArea.classList.add('hidden');
+                generatedGroupsData = [];
+                nameInput.focus();
+            }
+        });
+
+        // Fungsi Bantuan: Menampilkan Toast (Pesan Singkat)
+        function showToast(message, isSuccess = true) {
+            toastMsg.textContent = message;
+            
+            // Ubah ikon/warna berdasarkan tipe pesan
+            const icon = toast.querySelector('i');
+            if (isSuccess) {
+                icon.setAttribute('data-lucide', 'check-circle-2');
+                icon.classList.remove('text-red-400');
+                icon.classList.add('text-green-400');
+            } else {
+                icon.setAttribute('data-lucide', 'alert-circle');
+                icon.classList.remove('text-green-400');
+                icon.classList.add('text-red-400');
+            }
+            lucide.createIcons();
+
+            toast.classList.remove('opacity-0', 'translate-y-[-20px]');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', 'translate-y-[-20px]');
+            }, 3000);
+        }
+
+    </script>
+</body>
+</html>
